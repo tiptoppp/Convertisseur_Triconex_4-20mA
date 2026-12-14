@@ -1,0 +1,335 @@
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=9">
+<meta charset="windows-1252">
+<title>Convertisseur Triconex 4-20mA</title>
+
+<hta:application
+    id="application"
+    border="thin"
+    innerborder="no"
+    maximizebutton="no"
+    scroll="no"
+    singleinstance="yes">
+
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #eef2f5;
+        color: #17313e;
+        font-family: "Segoe UI", Arial;
+    }
+
+    div, button, input, span {
+        position: absolute;
+        margin: 0;
+        padding: 0;
+    }
+
+    button {
+        border: 0;
+        cursor: pointer;
+        font-family: "Segoe UI", Arial;
+        background: transparent;
+        color: #17313e;
+    }
+
+    input {
+        border: 0;
+        background: transparent;
+        font-family: "Segoe UI", Arial;
+    }
+
+    .actif {
+        background: #0b6477;
+        color: #fff;
+    }
+
+    .bloc {
+        left: 20px;
+        width: 300px;
+        border-radius: 12px;
+    }
+
+    .segment {
+        top: 3px;
+        width: 146px;
+        height: 30px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    .etiquette {
+        left: 16px;
+        top: 10px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .valeur {
+        left: 14px;
+        top: 34px;
+        width: 210px;
+        height: 44px;
+        line-height: 44px;
+        font-size: 30px;
+    }
+
+    .unite {
+        right: 16px;
+        top: 48px;
+        font-size: 15px;
+    }
+
+    .rond {
+        width: 30px;
+        height: 30px;
+        border-radius: 15px;
+        background: #fff;
+        font-size: 15px;
+        font-weight: bold;
+    }
+
+    #blocChoixCarte  { top: 14px;  height: 36px;  background: #dbe3e9; }
+    #blocSaisie      { top: 62px;  height: 88px;  background: #fff; }
+    #blocResultat    { top: 210px; height: 108px; background: #0b6477; color: #fff; }
+
+    #boutonCX        { left: 3px; }
+    #boutonHD        { left: 151px; }
+
+    #libelleSaisie, #uniteSaisie { color: #5b7180; }
+    #champSaisie     { color: #17313e; }
+    #champResultat   { color: #fff; font-weight: bold; }
+
+    #messageCopie {
+        top: 84px;
+        font-size: 11px;
+        color: #bfe6ee;
+    }
+
+    #boutonInverser {
+        left: 148px;
+        top: 158px;
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+        font-family: "Segoe MDL2 Assets";
+        font-size: 18px;
+    }
+
+    #messageAlerte {
+        left: 20px;
+        top: 324px;
+        width: 300px;
+        text-align: center;
+        font-size: 13px;
+        color: #b45309;
+    }
+
+    #signature {
+        left: 20px;
+        top: 357px;
+        font-size: 11px;
+        color: #7d909c;
+    }
+
+    #boutonAide {
+        left: 290px;
+        top: 349px;
+    }
+</style>
+
+<script language="VBScript">
+
+window.resizeTo 360, 436
+
+Dim carte
+Dim pointsVersMa
+
+carte = "CX"
+pointsVersMa = True
+
+Sub window_onload
+    SetLocale 1033
+
+    window.resizeBy 340 - document.documentElement.clientWidth, _
+                    390 - document.documentElement.clientHeight
+
+    MettreAJourAffichage
+    ObtenirElement("champSaisie").focus
+    ObtenirElement("champSaisie").select
+
+    window.setInterval "Calculer", 150, "VBScript"
+End Sub
+
+Function ObtenirElement(nom)
+    Set ObtenirElement = document.getElementById(nom)
+End Function
+
+Function PointsA4mA(typeCarte)
+    If typeCarte = "CX" Then
+        PointsA4mA = 11397
+    Else
+        PointsA4mA = 819
+    End If
+End Function
+
+Function PointsA20mA(typeCarte)
+    If typeCarte = "CX" Then
+        PointsA20mA = 56986
+    Else
+        PointsA20mA = 4095
+    End If
+End Function
+
+Sub MettreAJourTexte(nomElement, nouveauTexte)
+    If ObtenirElement(nomElement).innerText <> nouveauTexte Then
+        ObtenirElement(nomElement).innerText = nouveauTexte
+    End If
+End Sub
+
+Sub MettreAJourAffichage
+    ObtenirElement("boutonCX").className = "segment"
+    ObtenirElement("boutonHD").className = "segment"
+    ObtenirElement("bouton" & carte).className = "segment actif"
+
+    If pointsVersMa Then
+        MettreAJourTexte "libelleSaisie", "Points Triconex " & carte
+        MettreAJourTexte "uniteSaisie", "pts"
+        MettreAJourTexte "libelleResultat", "Courant"
+        MettreAJourTexte "uniteResultat", "mA"
+    Else
+        MettreAJourTexte "libelleSaisie", "Courant"
+        MettreAJourTexte "uniteSaisie", "mA"
+        MettreAJourTexte "libelleResultat", "Points Triconex " & carte
+        MettreAJourTexte "uniteResultat", "pts"
+    End If
+
+    Calculer
+End Sub
+
+Sub ChoisirCarte(nouvelleCarte)
+    If nouvelleCarte = carte Then Exit Sub
+
+    If pointsVersMa Then
+        If ObtenirElement("champSaisie").value = CStr(PointsA4mA(carte)) Then
+            ObtenirElement("champSaisie").value = PointsA4mA(nouvelleCarte)
+        ElseIf ObtenirElement("champSaisie").value = CStr(PointsA20mA(carte)) Then
+            ObtenirElement("champSaisie").value = PointsA20mA(nouvelleCarte)
+        End If
+    End If
+
+    carte = nouvelleCarte
+    MettreAJourAffichage
+End Sub
+
+Sub InverserSens
+    Dim ancienResultat
+
+    ancienResultat = ObtenirElement("champResultat").value
+    If ancienResultat = "---" Then ancienResultat = ""
+
+    pointsVersMa = Not pointsVersMa
+    ObtenirElement("champSaisie").value = ancienResultat
+
+    MettreAJourAffichage
+    ObtenirElement("champSaisie").focus
+    ObtenirElement("champSaisie").select
+End Sub
+
+Sub Calculer
+    Dim texteSaisi, motifNombre, valeurSaisie, courantMa
+    Dim texteResultat, alerte
+
+    texteSaisi = Replace(Replace(Trim(ObtenirElement("champSaisie").value), ",", "."), " ", "")
+
+    Set motifNombre = New RegExp
+    motifNombre.Pattern = "^-?(\d+\.?\d*|\.\d+)$"
+
+    texteResultat = "---"
+    alerte = ""
+
+    If motifNombre.Test(texteSaisi) Then
+        valeurSaisie = CDbl(texteSaisi)
+
+        If pointsVersMa Then
+            courantMa = 4 + (valeurSaisie - PointsA4mA(carte)) * 16 / _
+                        (PointsA20mA(carte) - PointsA4mA(carte))
+            texteResultat = Replace(FormatNumber(courantMa, 2, -1, 0, 0), ".", ",")
+        Else
+            courantMa = valeurSaisie
+            texteResultat = FormatNumber(PointsA4mA(carte) + (valeurSaisie - 4) * _
+                            (PointsA20mA(carte) - PointsA4mA(carte)) / 16, 0, -1, 0, 0)
+        End If
+
+        If courantMa < 3.999 Or courantMa > 20.001 Then
+            alerte = "Hors plage 4-20 mA"
+        End If
+    End If
+
+    If ObtenirElement("champResultat").value <> texteResultat Then
+        ObtenirElement("champResultat").value = texteResultat
+        MettreAJourTexte "messageCopie", "Cliquez sur le r" & ChrW(233) & "sultat pour le copier"
+    End If
+
+    MettreAJourTexte "messageAlerte", alerte
+End Sub
+
+Sub ActionBouton(action)
+    If action = "inverser" Then
+        InverserSens
+
+    ElseIf action = "aide" Then
+        MsgBox "Triconex CX" & vbCrLf & _
+               "4 mA = 11397 pts" & vbCrLf & _
+               "20 mA = 56986 pts" & vbCrLf & vbCrLf & _
+               "Triconex HD" & vbCrLf & _
+               "4 mA = 819 pts" & vbCrLf & _
+               "20 mA = 4095 pts", vbOKOnly, "Aide"
+
+    ElseIf ObtenirElement("champResultat").value <> "---" Then
+        ObtenirElement("champResultat").select
+        If window.clipboardData.setData("Text", ObtenirElement("champResultat").value) Then
+            MettreAJourTexte "messageCopie", "Copi" & ChrW(233)
+        End If
+    End If
+End Sub
+
+</script>
+</head>
+
+<body>
+
+<div id="blocChoixCarte" class="bloc">
+    <button id="boutonCX" class="segment" onclick="vbscript:ChoisirCarte(&quot;CX&quot;)">Triconex CX</button>
+    <button id="boutonHD" class="segment" onclick="vbscript:ChoisirCarte(&quot;HD&quot;)">Triconex HD</button>
+</div>
+
+<div id="blocSaisie" class="bloc">
+    <span id="libelleSaisie" class="etiquette"></span>
+    <input id="champSaisie" class="valeur" value="56986" maxlength="9">
+    <span id="uniteSaisie" class="unite"></span>
+</div>
+
+<button id="boutonInverser" class="actif" title="Inverser le sens"
+        onclick="vbscript:ActionBouton(&quot;inverser&quot;)">&#xE8CB;</button>
+
+<div id="blocResultat" class="bloc">
+    <span id="libelleResultat" class="etiquette"></span>
+    <input id="champResultat" class="valeur" readonly tabindex="-1"
+           onclick="vbscript:ActionBouton(&quot;copier&quot;)">
+    <span id="uniteResultat" class="unite"></span>
+    <span id="messageCopie" class="etiquette"></span>
+</div>
+
+<span id="messageAlerte"></span>
+
+<span id="signature">Cr&eacute;&eacute; par Noa Sokol</span>
+<button id="boutonAide" class="rond" title="Aide"
+        onclick="vbscript:ActionBouton(&quot;aide&quot;)">?</button>
+
+</body>
+</html>
