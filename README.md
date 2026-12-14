@@ -23,7 +23,7 @@ mA = 4 + (points - pts à 4 mA) × 16 / (pts à 20 mA - pts à 4 mA)
 
 ## Utilisation
 
-1. Ouvrir `Convertisseur Triconex 4-20mA.hta` (double-clic, rien à installer).
+1. Ouvrir `Convertisseur Triconex 4-20mA.hta`
 2. Choisir **Triconex CX** ou **Triconex HD**.
 3. Taper la valeur : le résultat s'affiche tout de suite.
 4. Le bouton rond inverse le sens (points → mA ou mA → points).
